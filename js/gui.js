@@ -80,6 +80,8 @@ function SetInitialBoardPieces() {
 			$(this).addClass('SqStockfish');
 		}
 	})
+
+	DrawLastMove();
 }
 
 function DeSelectSq(sq) {
@@ -90,7 +92,7 @@ function DeSelectSq(sq) {
 
 	$('.Square').each(function (index) {
 		$(this).removeClass('SqStockfish');
-		if (PieceIsOnSq(sq, $(this).position().top, $(this).position().left) == BOOL.TRUE) {
+		if (PieceIsOnSq(sq, this.offsetTop, this.offsetLeft) == BOOL.TRUE) {
 			$(this).removeClass('SqSelected');
 		}
 	});
@@ -103,7 +105,7 @@ function SetSqSelected(sq) {
 	}
 
 	$('.Square').each(function (index) {
-		if (PieceIsOnSq(sq, $(this).position().top, $(this).position().left) == BOOL.TRUE) {
+		if (PieceIsOnSq(sq, this.offsetTop, this.offsetLeft) == BOOL.TRUE) {
 			$(this).addClass('SqSelected');
 		}
 	});
@@ -111,7 +113,7 @@ function SetSqSelected(sq) {
 
 function ClickedSquare(pageX, pageY) {
 	console.log('ClickedSquare() at ' + pageX + ',' + pageY);
-	var position = $('#Board').position();
+	var position = $('#Board').offset();
 
 	var workedX = Math.floor(position.left);
 	var workedY = Math.floor(position.top);
@@ -196,7 +198,7 @@ function PieceIsOnSq(sq, top, left) {
 function RemoveGUIPiece(sq) {
 
 	$('.Piece').each(function (index) {
-		if (PieceIsOnSq(sq, $(this).position().top, $(this).position().left) == BOOL.TRUE) {
+		if (PieceIsOnSq(sq, this.offsetTop, this.offsetLeft) == BOOL.TRUE) {
 			$(this).remove();
 		}
 	});
@@ -249,11 +251,16 @@ function MoveGUIPiece(move) {
 	var fileName = "file" + (file + 1);
 
 	$('.Piece').each(function (index) {
-		if (PieceIsOnSq(flippedFrom, $(this).position().top, $(this).position().left) == BOOL.TRUE) {
+		if (PieceIsOnSq(flippedFrom, this.offsetTop, this.offsetLeft) == BOOL.TRUE) {
+			var fromTop = this.offsetTop;
+			var fromLeft = this.offsetLeft;
 			$(this).removeClass();
 			$(this).addClass("Piece " + rankName + " " + fileName);
+			SlideGUIPiece(this, fromTop, fromLeft);
 		}
 	});
+
+	DrawLastMove();
 
 	if (move & MFLAGCA) {
 		if (GameController.BoardFlipped == BOOL.TRUE) {
@@ -280,6 +287,40 @@ function MoveGUIPiece(move) {
 		AddGUIPiece(flippedTo, prom);
 	}
 
+}
+
+// Animate a piece from its old spot to its new one. Its real top/left are already final,
+// so square lookups by offsetTop/offsetLeft stay correct while it slides.
+function SlideGUIPiece(el, fromTop, fromLeft) {
+	var dx = fromLeft - el.offsetLeft;
+	var dy = fromTop - el.offsetTop;
+	el.style.transition = 'none';
+	el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+	el.style.zIndex = 2;
+	void el.offsetWidth; // apply the start position before transitioning
+	el.style.transition = 'transform 180ms cubic-bezier(.2, .8, .2, 1)';
+	el.style.transform = '';
+	setTimeout(function () { el.style.zIndex = ''; }, 200);
+}
+
+// Highlight the last move played, read from the game history so it survives flips
+// and take-backs, and clears itself on a new game or FEN.
+function DrawLastMove() {
+	$('.Square').removeClass('SqLastMove');
+	if (GameBoard.hisPly == 0) return;
+	var move = GameBoard.history[GameBoard.hisPly - 1].move;
+	var from = FROMSQ(move);
+	var to = TOSQ(move);
+	if (GameController.BoardFlipped == BOOL.TRUE) {
+		from = MIRROR120(from);
+		to = MIRROR120(to);
+	}
+	$('.Square').each(function () {
+		if (PieceIsOnSq(from, this.offsetTop, this.offsetLeft) == BOOL.TRUE ||
+			PieceIsOnSq(to, this.offsetTop, this.offsetLeft) == BOOL.TRUE) {
+			$(this).addClass('SqLastMove');
+		}
+	});
 }
 
 function DrawMaterial() {
@@ -309,17 +350,17 @@ function ThreeFoldRep() {
 
 function CheckResult() {
 	if (GameBoard.fiftyMove >= 100) {
-		$("#GameStatus").text("GAME DRAWN {fifty move rule}");
+		$("#GameStatus").text("Draw · fifty-move rule");
 		return BOOL.TRUE;
 	}
 
 	if (ThreeFoldRep() >= 2) {
-		$("#GameStatus").text("GAME DRAWN {3-fold repetition}");
+		$("#GameStatus").text("Draw · threefold repetition");
 		return BOOL.TRUE;
 	}
 
 	if (DrawMaterial() == BOOL.TRUE) {
-		$("#GameStatus").text("GAME DRAWN {insufficient material to mate}");
+		$("#GameStatus").text("Draw · insufficient material");
 		return BOOL.TRUE;
 	}
 
@@ -346,14 +387,14 @@ function CheckResult() {
 
 	if (InCheck == BOOL.TRUE) {
 		if (GameBoard.side == COLOURS.WHITE) {
-			$("#GameStatus").text("GAME OVER {black mates}");
+			$("#GameStatus").text("Checkmate · Black wins");
 			return BOOL.TRUE;
 		} else {
-			$("#GameStatus").text("GAME OVER {white mates}");
+			$("#GameStatus").text("Checkmate · White wins");
 			return BOOL.TRUE;
 		}
 	} else {
-		$("#GameStatus").text("GAME DRAWN {stalemate}"); return BOOL.TRUE;
+		$("#GameStatus").text("Draw · stalemate"); return BOOL.TRUE;
 	}
 }
 
@@ -372,6 +413,7 @@ function PreSearch() {
 	if (GameController.GameOver == BOOL.FALSE) {
 		SearchController.thinking = BOOL.TRUE;
 		$('#ThinkingImageDiv').append('<image src="images/think3.png" id="ThinkingPng"/>');
+		$('#EngineStatusText').text('Engine is thinking…');
 		setTimeout(function () { StartSearch(); }, 200);
 	}
 }
@@ -400,6 +442,7 @@ function StartSearch() {
 		MakeMove(SearchController.best);
 		MoveGUIPiece(SearchController.best);
 		$('#ThinkingPng').remove();
+		$('#EngineStatusText').text('Ready');
 		CheckAndSet();
 	}
 	else {
@@ -419,6 +462,7 @@ function StartSearch() {
 					MakeMove(move);
 					MoveGUIPiece(move);
 					$('#ThinkingPng').remove();
+					$('#EngineStatusText').text('Ready');
 					CheckAndSet();
 					$("#BestOut").text("Best Move: " + PrMove(move));
 				}
@@ -440,6 +484,7 @@ function StartSearch() {
 
 $("#FlipButton").click(function () {
 	GameController.BoardFlipped ^= 1;
+	$('#BoardFrame').toggleClass('flipped', GameController.BoardFlipped == BOOL.TRUE);
 	console.log("Flipped:" + GameController.BoardFlipped);
 	SetInitialBoardPieces();
 });
@@ -468,7 +513,7 @@ function SetSqStockfish(sq) {
 	}
 
 	$('.Square').each(function (index) {
-		if (PieceIsOnSq(sq, $(this).position().top, $(this).position().left) == BOOL.TRUE) {
+		if (PieceIsOnSq(sq, this.offsetTop, this.offsetLeft) == BOOL.TRUE) {
 			$(this).addClass('SqStockfish');
 		}
 	});

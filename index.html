@@ -3,54 +3,112 @@
 
 <head>
 	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>JSChess</title>
+	<link rel="icon" href="images/wN.png">
 	<link href="styles.css" rel="stylesheet" type="text/css">
 	<script type="text/javascript"> if (!window.console) console = { log: function () { } }; </script>
 </head>
 
 <body>
-	<header>
-		<h3>JS Chess</h3>
-	</header>
-	<div id="FenInDiv">
-		Fen:<br />
-		<input type="text" id="fenIn" />
-		<button type="button" id="SetFen">Set Position</button>
-	</div>
-	<div id="ThinkingImageDiv">
-	</div>
-	<div id="Board">
-	</div>
-	<div id="CurrentFenDiv">
-		<span id="currentFenSpan"></span>
-	</div>
-	<span id="LoadingBook">Loading book, please wait....</span><br />
-	<div id="EngineOutput">Thinking Time: <br />
-		<select id="ThinkTimeChoice">
-			<option value="1">1s</option>
-			<option value="2">2s</option>
-			<option value="4">4s</option>
-			<option value="6">6s</option>
-			<option value="8">8s</option>
-			<option value="10">10s</option>
-		</select><br />
-		<input type="radio" name="Engine" value="Default" checked> <label for="Default">Default</label>
-		<input type="radio" name="Engine" value="Stockfish"> <label for="Stockfish">Stockfish</label>
-		<br /><br />
-		<span id="BestOut">Best Move:</span><br />
-		<span id="DepthOut">Depth:</span><br />
-		<span id="ScoreOut">Score:</span><br />
-		<span id="NodesOut">Nodes:</span><br />
-		<span id="OrderingOut">Ordering:</span><br />
-		<span id="TimeOut">Time:</span><br /><br />
-		<button type="button" id="SearchButton">Move Now</button><br />
-		<button type="button" id="NewGameButton">New Game</button><br />
-		<button type="button" id="FlipButton">Flip Board</button><br /><br />
-		<button type="button" id="TakeButton">Take Back</button><br /><br /><br />
-		<button type="button" id="StockfishSearch">Stockfish</button><br />
-		Depth: <input type="number" id="StockfishDepth" value="10"><br />
-		Result: <span id="StockfishResult"></span><br />
-		<span id="GameStatus"></span>
+	<div class="app">
+		<header class="topbar">
+			<img src="images/wN.png" alt="" class="logo">
+			<h3>JS Chess</h3>
+			<span id="LoadingBook" class="pill">Loading opening book…</span>
+		</header>
+
+		<main class="layout">
+			<section class="board-col">
+				<div class="board-frame" id="BoardFrame">
+					<div class="coords ranks" aria-hidden="true">
+						<span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+					</div>
+					<div id="Board">
+					</div>
+					<div class="coords files" aria-hidden="true">
+						<span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>
+					</div>
+				</div>
+
+				<div id="GameStatus"></div>
+
+				<div class="card fen-card" id="FenInDiv">
+					<div class="card-title">Position (FEN)</div>
+					<div id="CurrentFenDiv">
+						<span id="currentFenSpan"></span>
+					</div>
+					<div class="row">
+						<input type="text" id="fenIn" spellcheck="false" aria-label="FEN to load" />
+						<button type="button" id="SetFen" class="btn">Set Position</button>
+					</div>
+				</div>
+			</section>
+
+			<aside class="panel" id="EngineOutput">
+				<div class="card status-card">
+					<div id="ThinkingImageDiv"></div>
+					<i class="dot" aria-hidden="true"></i>
+					<i class="spinner" aria-hidden="true"></i>
+					<span id="EngineStatusText" role="status">Ready</span>
+				</div>
+
+				<div class="card">
+					<div class="card-title">Engine</div>
+					<div class="segmented" role="radiogroup" aria-label="Engine">
+						<label><input type="radio" name="Engine" value="Default" checked><span>Default</span></label>
+						<label><input type="radio" name="Engine" value="Stockfish"><span>Stockfish</span></label>
+					</div>
+					<label class="field">
+						<span>Thinking time</span>
+						<select id="ThinkTimeChoice">
+							<option value="1">1s</option>
+							<option value="2">2s</option>
+							<option value="4">4s</option>
+							<option value="6">6s</option>
+							<option value="8">8s</option>
+							<option value="10">10s</option>
+						</select>
+					</label>
+					<button type="button" id="SearchButton" class="btn btn-primary btn-block">Move Now</button>
+				</div>
+
+				<div class="card">
+					<div class="card-title">Game</div>
+					<div class="btn-row">
+						<button type="button" id="NewGameButton" class="btn">New Game</button>
+						<button type="button" id="FlipButton" class="btn">Flip Board</button>
+						<button type="button" id="TakeButton" class="btn">Take Back</button>
+					</div>
+				</div>
+
+				<div class="card">
+					<div class="card-title">Search</div>
+					<div class="stats">
+						<span id="BestOut">Best Move:</span>
+						<span id="DepthOut">Depth:</span>
+						<span id="ScoreOut">Score:</span>
+						<span id="NodesOut">Nodes:</span>
+						<span id="TimeOut">Time:</span>
+						<span id="OrderingOut">Ordering:</span>
+					</div>
+				</div>
+
+				<div class="card">
+					<div class="card-title">Stockfish hint</div>
+					<div class="row">
+						<label class="field inline">
+							<span>Depth</span>
+							<input type="number" id="StockfishDepth" value="10" min="1" max="30">
+						</label>
+						<button type="button" id="StockfishSearch" class="btn">Analyze</button>
+					</div>
+					<div class="result">
+						<span id="StockfishResult"></span>
+					</div>
+				</div>
+			</aside>
+		</main>
 	</div>
 
 	<script src="js/jquery.js"></script>
