@@ -58,8 +58,7 @@ document.addEventListener('pointerup', function (ev) {
 		} else {
 			UserMove.to = to;
 			SkipSlide = true;
-			MakeUserMove(true);
-			SkipSlide = false;
+			try { MakeUserMove(true); } finally { SkipSlide = false; }
 		}
 	}
 

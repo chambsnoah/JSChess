@@ -184,7 +184,7 @@ function MakeUserMove(noReselect) {
 			return;
 		}
 
-		if (parsed != NOMOVE) {
+		if (parsed != NOMOVE && GameController.GameOver == BOOL.FALSE) {
 			MakeMove(parsed);
 			PrintBoard();
 			MoveGUIPiece(parsed);
