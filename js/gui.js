@@ -53,6 +53,10 @@ function SetInitialBoardPieces() {
 	var pce;
 
 	ClearAllPieces();
+	ClearMoveHints();
+	$('.Square').removeClass('SqSelected');
+	UserMove.from = SQUARES.NO_SQ;
+	UserMove.to = SQUARES.NO_SQ;
 
 	for (sq = 0; sq < 64; ++sq) {
 		sq120 = SQ120(sq);
@@ -142,6 +146,7 @@ $(document).on('click', '.Piece', function (e) {
 
 	if (UserMove.from == SQUARES.NO_SQ) {
 		UserMove.from = ClickedSquare(e.pageX, e.pageY);
+		ShowMoveHints(UserMove.from);
 	} else {
 		UserMove.to = ClickedSquare(e.pageX, e.pageY);
 	}
@@ -159,13 +164,25 @@ $(document).on('click', '.Square', function (e) {
 
 });
 
-function MakeUserMove() {
+// noReselect: set by drag-and-drop, where dropping on another own piece just cancels.
+function MakeUserMove(noReselect) {
 
 	if (UserMove.from != SQUARES.NO_SQ && UserMove.to != SQUARES.NO_SQ) {
 
 		console.log("User Move:" + PrSq(UserMove.from) + PrSq(UserMove.to));
 
 		var parsed = ParseMove(UserMove.from, UserMove.to);
+		ClearMoveHints();
+
+		if (parsed == NOMOVE && !noReselect && UserMove.to != UserMove.from &&
+			PieceCol[GameBoard.pieces[UserMove.to]] == GameBoard.side) {
+			// clicked another of your own pieces: select it instead
+			DeSelectSq(UserMove.from);
+			UserMove.from = UserMove.to;
+			UserMove.to = SQUARES.NO_SQ;
+			ShowMoveHints(UserMove.from);
+			return;
+		}
 
 		if (parsed != NOMOVE) {
 			MakeMove(parsed);
@@ -182,6 +199,41 @@ function MakeUserMove() {
 		UserMove.to = SQUARES.NO_SQ;
 	}
 
+}
+
+// Legal destinations for the piece on `from` (board squares, not flipped).
+function LegalTargets(from) {
+	var targets = [];
+	if (from == SQUARES.NO_SQ) return targets;
+	GenerateMoves();
+	for (var i = GameBoard.moveListStart[GameBoard.ply]; i < GameBoard.moveListStart[GameBoard.ply + 1]; ++i) {
+		var move = GameBoard.moveList[i];
+		if (FROMSQ(move) != from) continue;
+		if (MakeMove(move) == BOOL.FALSE) continue; // MakeMove undoes illegal moves itself
+		TakeMove();
+		targets.push({ sq: TOSQ(move), capture: (move & MFLAGCAP) != 0 });
+	}
+	return targets;
+}
+
+// The .Square element shown at display square `sq` (already mirrored if flipped).
+function GUISquare(sq) {
+	return $('.Square').filter(function () {
+		return PieceIsOnSq(sq, this.offsetTop, this.offsetLeft) == BOOL.TRUE;
+	});
+}
+
+function ShowMoveHints(from) {
+	ClearMoveHints();
+	if (GameController.GameOver == BOOL.TRUE) return;
+	LegalTargets(from).forEach(function (t) {
+		var sq = GameController.BoardFlipped == BOOL.TRUE ? MIRROR120(t.sq) : t.sq;
+		GUISquare(sq).addClass(t.capture ? 'SqCaptureHint' : 'SqMoveHint');
+	});
+}
+
+function ClearMoveHints() {
+	$('.Square').removeClass('SqMoveHint SqCaptureHint');
 }
 
 function PieceIsOnSq(sq, top, left) {
@@ -291,7 +343,10 @@ function MoveGUIPiece(move) {
 
 // Animate a piece from its old spot to its new one. Its real top/left are already final,
 // so square lookups by offsetTop/offsetLeft stay correct while it slides.
+var SkipSlide = false; // set by drag.js while it drops a piece
+
 function SlideGUIPiece(el, fromTop, fromLeft) {
+	if (SkipSlide) return;
 	var dx = fromLeft - el.offsetLeft;
 	var dy = fromTop - el.offsetTop;
 	el.style.transition = 'none';
