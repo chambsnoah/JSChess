@@ -214,10 +214,11 @@ html, body {
 }
 
 #ThinkingImageDiv { display: none; }
-.status-idle, .status-busy { display: inline-flex; align-items: center; gap: 10px; }
-.status-busy { display: none; color: var(--accent); }
-.status-card:has(#ThinkingPng) .status-idle { display: none; }
-.status-card:has(#ThinkingPng) .status-busy { display: inline-flex; }
+.status-card { gap: 10px; }
+.status-card .spinner { display: none; }
+.status-card:has(#ThinkingPng) .spinner { display: block; }
+.status-card:has(#ThinkingPng) .dot { display: none; }
+.status-card:has(#ThinkingPng) #EngineStatusText { color: var(--accent); }
 
 .dot {
 	width: 8px;

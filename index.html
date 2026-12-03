@@ -48,8 +48,9 @@
 			<aside class="panel" id="EngineOutput">
 				<div class="card status-card">
 					<div id="ThinkingImageDiv"></div>
-					<span class="status-idle"><i class="dot"></i>Ready</span>
-					<span class="status-busy"><i class="spinner"></i>Engine is thinking…</span>
+					<i class="dot" aria-hidden="true"></i>
+					<i class="spinner" aria-hidden="true"></i>
+					<span id="EngineStatusText" role="status">Ready</span>
 				</div>
 
 				<div class="card">

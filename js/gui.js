@@ -53,7 +53,6 @@ function SetInitialBoardPieces() {
 	var pce;
 
 	ClearAllPieces();
-	$('.Square').removeClass('SqLastMove');
 
 	for (sq = 0; sq < 64; ++sq) {
 		sq120 = SQ120(sq);
@@ -81,6 +80,8 @@ function SetInitialBoardPieces() {
 			$(this).addClass('SqStockfish');
 		}
 	})
+
+	DrawLastMove();
 }
 
 function DeSelectSq(sq) {
@@ -259,7 +260,7 @@ function MoveGUIPiece(move) {
 		}
 	});
 
-	SetLastMoveSqs(flippedFrom, flippedTo);
+	DrawLastMove();
 
 	if (move & MFLAGCA) {
 		if (GameController.BoardFlipped == BOOL.TRUE) {
@@ -302,8 +303,19 @@ function SlideGUIPiece(el, fromTop, fromLeft) {
 	setTimeout(function () { el.style.zIndex = ''; }, 200);
 }
 
-function SetLastMoveSqs(from, to) {
-	$('.Square').removeClass('SqLastMove').each(function () {
+// Highlight the last move played, read from the game history so it survives flips
+// and take-backs, and clears itself on a new game or FEN.
+function DrawLastMove() {
+	$('.Square').removeClass('SqLastMove');
+	if (GameBoard.hisPly == 0) return;
+	var move = GameBoard.history[GameBoard.hisPly - 1].move;
+	var from = FROMSQ(move);
+	var to = TOSQ(move);
+	if (GameController.BoardFlipped == BOOL.TRUE) {
+		from = MIRROR120(from);
+		to = MIRROR120(to);
+	}
+	$('.Square').each(function () {
 		if (PieceIsOnSq(from, this.offsetTop, this.offsetLeft) == BOOL.TRUE ||
 			PieceIsOnSq(to, this.offsetTop, this.offsetLeft) == BOOL.TRUE) {
 			$(this).addClass('SqLastMove');
@@ -401,6 +413,7 @@ function PreSearch() {
 	if (GameController.GameOver == BOOL.FALSE) {
 		SearchController.thinking = BOOL.TRUE;
 		$('#ThinkingImageDiv').append('<image src="images/think3.png" id="ThinkingPng"/>');
+		$('#EngineStatusText').text('Engine is thinking…');
 		setTimeout(function () { StartSearch(); }, 200);
 	}
 }
@@ -429,6 +442,7 @@ function StartSearch() {
 		MakeMove(SearchController.best);
 		MoveGUIPiece(SearchController.best);
 		$('#ThinkingPng').remove();
+		$('#EngineStatusText').text('Ready');
 		CheckAndSet();
 	}
 	else {
@@ -448,6 +462,7 @@ function StartSearch() {
 					MakeMove(move);
 					MoveGUIPiece(move);
 					$('#ThinkingPng').remove();
+					$('#EngineStatusText').text('Ready');
 					CheckAndSet();
 					$("#BestOut").text("Best Move: " + PrMove(move));
 				}
